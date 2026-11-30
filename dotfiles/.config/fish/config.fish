@@ -1,4 +1,6 @@
-fish_add_path -aP "$HOME/.cargo/bin" "$HOME/.local/bin"  # -P: edit $PATH directly; skips duplicates
+# First on PATH, so user-installed tools (like pipx and uv tools) win over system commands.
+# -P: edit $PATH directly; skips duplicates
+fish_add_path -P "$HOME/.local/bin"
 
 # Homebrew (Linux or Apple Silicon macOS) goes last on PATH, so it never overrides system commands
 for brew_prefix in /home/linuxbrew/.linuxbrew /opt/homebrew
@@ -9,6 +11,10 @@ for brew_prefix in /home/linuxbrew/.linuxbrew /opt/homebrew
 end
 
 set -g fish_greeting  # no greeting
+
+# editor for git commit messages and other prompts
+set -gx EDITOR nano
+set -gx VISUAL nano
 
 # XFCE doesn't export the keyring's ssh agent; use it when no other agent is set
 if not set -q SSH_AUTH_SOCK; and set -q XDG_RUNTIME_DIR; and test -S $XDG_RUNTIME_DIR/gcr/ssh

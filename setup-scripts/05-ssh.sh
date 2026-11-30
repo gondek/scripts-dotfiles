@@ -3,9 +3,13 @@
 source "$(dirname "$0")/utilities.sh"
 
 SSH_CONFIG="$HOME/.ssh/config"
-SSH_OPTIONS=("AddKeysToAgent yes")  # ask for the passphrase once per login session, not every use
+# Options for a new ~/.ssh/config. Keep the unlocked key in the agent for 4 hours after first use,
+# so the passphrase isn't asked for on every use.
+SSH_OPTIONS=("AddKeysToAgent 4h")
 if [[ "$OS" == macos ]]; then
-  SSH_OPTIONS+=("UseKeychain yes")  # and remember it in the macOS keychain
+  # Remember the passphrase in the macOS keychain. UseKeychain is Apple-only, so other ssh
+  # builds (like Homebrew's openssh) are told to ignore it rather than reject the file.
+  SSH_OPTIONS+=("IgnoreUnknown UseKeychain" "UseKeychain yes")
 fi
 
 # key_has_passphrase: whether the key needs a passphrase to open. Stops on any other error
@@ -32,7 +36,9 @@ if [[ ! -f "$SSH_KEY" ]]; then
   require_terminal "Creating an SSH key"
   mkdir -p -m 700 "$HOME/.ssh"
   say "Generating a new key for this machine. A passphrase is required."
-  ssh-keygen -q -t ed25519 -C "$MACHINE_NAME" -f "$SSH_KEY"  # -q: just the passphrase prompts
+  # -q: just the passphrase prompts. -a 100: more KDF rounds than the default 16, so each guess
+  # at the passphrase of a stolen key file takes longer.
+  ssh-keygen -q -t ed25519 -a 100 -C "$MACHINE_NAME" -f "$SSH_KEY"
 fi
 until key_has_passphrase; do
   require_terminal "Setting the SSH key's passphrase"
@@ -49,6 +55,7 @@ fi
 SIGNER="$EMAIL $(cat "$SSH_KEY.pub")"
 if ! grep -qxF "$SIGNER" "$HOME/.ssh/allowed_signers" 2>/dev/null; then
   say "Adding the key to ~/.ssh/allowed_signers"
+  end_with_newline "$HOME/.ssh/allowed_signers"
   echo "$SIGNER" >> "$HOME/.ssh/allowed_signers"
 fi
 
@@ -61,7 +68,7 @@ GIT_SIGNING=(
   "gpg.ssh.allowedSignersFile $HOME/.ssh/allowed_signers"
   "commit.gpgsign true"
 )
-for setting in "${GIT_SIGNING[@]}"; do
+for setting in ${GIT_SIGNING[@]+"${GIT_SIGNING[@]}"}; do
   key="${setting%% *}"
   value="${setting#* }"
   if [[ "$(git config --file "$HOME/.gitconfig.local" --get "$key" || true)" != "$value" ]]; then
@@ -70,12 +77,15 @@ for setting in "${GIT_SIGNING[@]}"; do
   fi
 done
 
-# Global ssh options go at the top of ~/.ssh/config, before any Host block, without touching
-# the rest of the file. An option already set anywhere in the file is left alone.
-for option in "${SSH_OPTIONS[@]}"; do
-  if ! grep -qiE "^[[:space:]]*${option%% *}([[:space:]]|=)" "$SSH_CONFIG" 2>/dev/null; then
-    say "Adding '$option' to the top of ~/.ssh/config"
-    { echo "$option"; cat "$SSH_CONFIG" 2>/dev/null || true; } > "$WORK_DIR/ssh_config"
-    install -m 600 "$WORK_DIR/ssh_config" "$SSH_CONFIG"
-  fi
-done
+# Only a new ~/.ssh/config is written. An existing one (or a symlink) is never changed.
+if [[ -e "$SSH_CONFIG" || -L "$SSH_CONFIG" ]]; then
+  for option in ${SSH_OPTIONS[@]+"${SSH_OPTIONS[@]}"}; do
+    if ! grep -qiE "^[[:space:]]*${option%% *}([[:space:]]|=)" "$SSH_CONFIG"; then
+      say "~/.ssh/config exists, so setup doesn't change it. Recommended for its top: $option"
+    fi
+  done
+else
+  say "Creating ~/.ssh/config"
+  printf '%s\n' ${SSH_OPTIONS[@]+"${SSH_OPTIONS[@]}"} > "$WORK_DIR/ssh_config"
+  install -m 600 "$WORK_DIR/ssh_config" "$SSH_CONFIG"
+fi

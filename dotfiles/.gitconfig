@@ -1,8 +1,21 @@
 [user]
 	name = Alex Gondek
 	email = alexgondek@gmail.com
+[init]
+	defaultBranch = main
 [push]
 	autoSetupRemote = true
+[pull]
+	ff = only  # stop instead of making a merge commit when both sides have new commits
+[fetch]
+	prune = true  # remove local copies of branches deleted on the remote
+[rebase]
+	autoStash = true  # stash uncommitted changes before a rebase, and restore them after
+[merge]
+	conflictStyle = zdiff3  # conflict markers also show the original text
+[rerere]
+	enabled = true  # record conflict resolutions and use them again for the same conflict
+# The global ignore file is ~/.config/git/ignore, which git reads without a setting
 [alias]
 	ls = log --graph --pretty=format:'%C(green)%h%C(reset) %C(yellow)%<(22)%cr%C(reset) %s'
 	ll = log --graph --date=short --pretty=format:'%C(green)%h%C(reset) %<(80,trunc)%s %C(yellow)(%an %cd)%C(reset)%C(auto)%d'

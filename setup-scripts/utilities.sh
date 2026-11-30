@@ -1,7 +1,8 @@
 # Shared settings for the setup stages. Each stage sources this; it isn't run directly.
-# Keep this and the stages compatible with bash 3.2, which is macOS's /bin/bash.
+# Keep this and the stages compatible with bash 3.2, which is macOS's /bin/bash. In bash 3.2,
+# with set -u, "${A[@]}" stops the script when A is empty, so expand arrays as ${A[@]+"${A[@]}"}.
 set -euo pipefail
-umask 022  # files and dirs created here are writable only by their owner
+umask 022  # new files and dirs are not writable by group or others, unless a stage sets that
 
 # Output from these scripts (as opposed to the commands they run) goes through these helpers,
 # so it stands out: a prefix always, plus color when writing to a terminal (unless NO_COLOR is set).
@@ -22,7 +23,13 @@ say_error() { printf '%s !! %s%s\n' "$ERROR_COLOR" "$*" "$ERR_RESET" >&2; }
 # OS
 case "$(uname -s)" in
   Linux) OS=linux ;;
-  Darwin) OS=macos ;;
+  Darwin)
+    OS=macos
+    if [[ "$(uname -m)" != arm64 ]]; then
+      say_error "This setup only supports Apple Silicon Macs (Homebrew is expected in /opt/homebrew)."
+      exit 1
+    fi
+    ;;
   *)
     say_error "Unsupported OS: $(uname -s)"
     exit 1
@@ -68,7 +75,13 @@ BREW="$BREW_PREFIX/bin/brew"
 
 # System info
 USER="${USER:-$(id -un)}"
-MACHINE_NAME="$USER@$(hostname)"  # labels this machine's SSH key, locally and on GitHub
+# Labels this machine's SSH key, locally and on GitHub. On macOS, hostname can change with the
+# network, so this uses the fixed local hostname.
+if [[ "$OS" == macos ]]; then
+  MACHINE_NAME="$USER@$(scutil --get LocalHostName 2>/dev/null || hostname -s)"
+else
+  MACHINE_NAME="$USER@$(hostname)"
+fi
 if [[ "$OS" == linux ]]; then
   ARCH="$(dpkg --print-architecture)"
   UBUNTU_CODENAME="$(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")"
@@ -88,6 +101,22 @@ sha256_of() {
     sha256sum "$1" | cut -d' ' -f1
   else
     shasum -a 256 "$1" | cut -d' ' -f1
+  fi
+}
+
+# require_admin: stop with a clear message unless this user can use sudo
+require_admin() {
+  if ! sudo -v; then
+    say_error "This step needs sudo. Run setup from an admin account."
+    exit 1
+  fi
+}
+
+# end_with_newline <file>: add a newline to the end of the file if it has none, so that an
+# append starts on a new line
+end_with_newline() {
+  if [[ -s "$1" && -n "$(tail -c1 "$1")" ]]; then
+    echo >> "$1"
   fi
 }
 
@@ -135,11 +164,12 @@ apt_install() {
   if ((${#missing[@]})); then
     say "Installing apt packages: ${missing[*]}"
     apt_get update
-    apt_get install "${missing[@]}"
+    apt_get install ${missing[@]+"${missing[@]}"}
   fi
 }
 
-# brew_install <formula>...: install the given brew formulae that aren't installed yet
+# brew_install <formula>...: install the given brew formulae that aren't installed yet. Use full
+# names (homebrew/core/<name>), so that a formula with the same name in another tap is never used.
 brew_install() {
   local missing=() pkg
   for pkg in "$@"; do
@@ -149,6 +179,6 @@ brew_install() {
   done
   if ((${#missing[@]})); then
     say "Installing brew packages: ${missing[*]}"
-    quietly "$BREW" install "${missing[@]}"
+    quietly "$BREW" install ${missing[@]+"${missing[@]}"}
   fi
 }

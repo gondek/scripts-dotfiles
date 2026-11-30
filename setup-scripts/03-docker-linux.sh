@@ -28,17 +28,17 @@ if [[ ! -s "$KEY" || "$(cat "$SOURCES" 2>/dev/null)" != "$SOURCES_CONTENT" ]]; t
 fi
 
 INSTALLED=()
-for pkg in "${CONFLICTING[@]}"; do
+for pkg in ${CONFLICTING[@]+"${CONFLICTING[@]}"}; do
   if is_apt_installed "$pkg"; then
     INSTALLED+=("$pkg")
   fi
 done
 if ((${#INSTALLED[@]})); then
   say "Removing conflicting Ubuntu packages: ${INSTALLED[*]}"
-  apt_get remove "${INSTALLED[@]}"
+  apt_get remove ${INSTALLED[@]+"${INSTALLED[@]}"}
 fi
 
-apt_install "${DOCKER_PACKAGES[@]}"
+apt_install ${DOCKER_PACKAGES[@]+"${DOCKER_PACKAGES[@]}"}
 
 # Docker's published ports (`-p 8080:80`) bypass ufw. Default them to localhost only, so
 # containers aren't reachable from the network unless asked for (`-p 0.0.0.0:8080:80`).

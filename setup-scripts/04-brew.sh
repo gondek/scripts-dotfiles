@@ -5,11 +5,20 @@
 source "$(dirname "$0")/utilities.sh"
 
 BREW_GIT_URL=https://github.com/Homebrew/brew
+# Full names, so that a formula with the same name in another tap is never used
 BREW_PACKAGES=(
-  gh
-  k9s
-  kubernetes-cli
+  homebrew/core/gh
+  homebrew/core/k9s
+  homebrew/core/kubernetes-cli
 )
+if [[ "$OS" == macos ]]; then
+  # CLI tools that config.fish uses, which the Linux packages stage gets from apt
+  BREW_PACKAGES+=(
+    homebrew/core/bat
+    homebrew/core/fzf
+    homebrew/core/jq
+  )
+fi
 
 # Everything below until "fi" is a fresh install; a re-run with brew present skips it.
 # Steps up to the git checkout each check their own state, so a run that stopped there can be
@@ -21,13 +30,10 @@ if [[ ! -x "$BREW" ]]; then
     apt_install build-essential procps curl file git
     BREW_GROUP="$(id -gn)"
   else
-    if [[ "$(uname -m)" != arm64 ]]; then
-      say_error "This setup only supports Homebrew on Apple Silicon Macs."
-      exit 1
-    fi
-    # Homebrew needs the Xcode Command Line Tools (they also provide git)
+    # Homebrew needs the Xcode Command Line Tools (they also provide git).
+    # (utilities.sh already stopped on Macs that aren't Apple Silicon.)
     if ! xcode-select -p >/dev/null 2>&1; then
-      xcode-select --install
+      xcode-select --install || true  # fails if an install is already in progress
       say_error "Finish the Command Line Tools install in the popup, then run this again."
       exit 1
     fi
@@ -41,6 +47,7 @@ if [[ ! -x "$BREW" ]]; then
 
   # Creating the prefix is the only step that needs root; everything inside it is owned by the user
   if [[ ! -d "$BREW_PREFIX" ]]; then
+    require_admin
     sudo install -d -o "$USER" -g "$BREW_GROUP" -m 0755 "$BREW_PREFIX"
   fi
 
@@ -80,4 +87,12 @@ if [[ ! -x "$BREW" ]]; then
 fi
 "$BREW" analytics off  # silent, and a no-op if already off
 
-brew_install "${BREW_PACKAGES[@]}"
+# On macOS, put brew on PATH for every shell and GUI app, not only fish. path_helper adds
+# /etc/paths.d entries after the system paths, so brew stays last, as in config.fish.
+if [[ "$OS" == macos && ! -f /etc/paths.d/homebrew ]]; then
+  say "Adding Homebrew to /etc/paths.d/homebrew"
+  require_admin
+  printf '%s\n' "$BREW_PREFIX/bin" "$BREW_PREFIX/sbin" | sudo tee /etc/paths.d/homebrew >/dev/null
+fi
+
+brew_install ${BREW_PACKAGES[@]+"${BREW_PACKAGES[@]}"}

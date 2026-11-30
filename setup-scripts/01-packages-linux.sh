@@ -30,4 +30,4 @@ APT_PACKAGES=(
   xournal
 )
 
-apt_install "${APT_PACKAGES[@]}"
+apt_install ${APT_PACKAGES[@]+"${APT_PACKAGES[@]}"}
