@@ -52,6 +52,16 @@ require_terminal() {
   fi
 }
 
+# ask_yes_no <question>: ask on the terminal. The default is no: only y or yes (any case) is yes.
+ask_yes_no() {
+  local answer=""
+  read -r -p "    $1 [y/N] " answer || true
+  case "$answer" in
+    [Yy] | [Yy][Ee][Ss]) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 # Scratch space, deleted when the script exits, including on Ctrl+C
 WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "$WORK_DIR"' EXIT

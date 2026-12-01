@@ -3,7 +3,7 @@
 source "$(dirname "$0")/utilities.sh"
 
 SSH_CONFIG="$HOME/.ssh/config"
-# Options for a new ~/.ssh/config. Keep the unlocked key in the agent for 4 hours after first use,
+# Template for a new ~/.ssh/config. Keep the unlocked key in the agent for 4 hours after first use,
 # so the passphrase isn't asked for on every use.
 SSH_OPTIONS=("AddKeysToAgent 4h")
 if [[ "$OS" == macos ]]; then
@@ -77,15 +77,43 @@ for setting in ${GIT_SIGNING[@]+"${GIT_SIGNING[@]}"}; do
   fi
 done
 
-# Only a new ~/.ssh/config is written. An existing one (or a symlink) is never changed.
-if [[ -e "$SSH_CONFIG" || -L "$SSH_CONFIG" ]]; then
-  for option in ${SSH_OPTIONS[@]+"${SSH_OPTIONS[@]}"}; do
-    if ! grep -qiE "^[[:space:]]*${option%% *}([[:space:]]|=)" "$SSH_CONFIG"; then
-      say "~/.ssh/config exists, so setup doesn't change it. Recommended for its top: $option"
-    fi
-  done
-else
-  say "Creating ~/.ssh/config"
-  printf '%s\n' ${SSH_OPTIONS[@]+"${SSH_OPTIONS[@]}"} > "$WORK_DIR/ssh_config"
-  install -m 600 "$WORK_DIR/ssh_config" "$SSH_CONFIG"
+# an existing ~/.ssh/config is never changed
+if [[ ! -e "$SSH_CONFIG" && ! -L "$SSH_CONFIG" ]]; then
+  require_terminal "Setting up ~/.ssh/config"
+  say "There's no ~/.ssh/config. The template is:"
+  printf '        %s\n' ${SSH_OPTIONS[@]+"${SSH_OPTIONS[@]}"}
+  if ask_yes_no "Create ~/.ssh/config from the template?"; then
+    say "Creating ~/.ssh/config"
+    printf '%s\n' ${SSH_OPTIONS[@]+"${SSH_OPTIONS[@]}"} > "$WORK_DIR/ssh_config"
+    install -m 600 "$WORK_DIR/ssh_config" "$SSH_CONFIG"
+  else
+    say "Create ~/.ssh/config yourself now (and copy in the keys it uses)."
+    until [[ -e "$SSH_CONFIG" ]]; do
+      if ! read -r -p "    Press Enter when it's in place. " _; then
+        echo
+        say_error "Stopped without a ~/.ssh/config. Run this again when you have one: ./setup.sh ssh"
+        exit 1
+      fi
+      if [[ ! -e "$SSH_CONFIG" ]]; then
+        say "~/.ssh/config doesn't exist yet."
+      fi
+    done
+  fi
 fi
+
+# others_can_access <path>: whether the group or other users have any permission on it
+others_can_access() {
+  [[ -n "$(find "$1" -maxdepth 0 \( -perm -040 -o -perm -020 -o -perm -010 \
+    -o -perm -004 -o -perm -002 -o -perm -001 \))" ]]
+}
+
+if others_can_access "$HOME/.ssh"; then
+  say "Making ~/.ssh accessible only by you"
+  chmod 700 "$HOME/.ssh"
+fi
+for file in "$HOME/.ssh"/* "$HOME/.ssh"/.*; do
+  if [[ -f "$file" && ! -L "$file" ]] && others_can_access "$file"; then
+    say "Making ~/.ssh/${file##*/} readable and writable only by you"
+    chmod 600 "$file"
+  fi
+done
