@@ -38,13 +38,13 @@ FONTS=(
   "MesloLGS-NF-Regular MesloLGS NF Regular.ttf d97946186e97f8d7c0139e8983abf40a1d2d086924f2c5dbf1c29bd8f2c6e57d"
   "MesloLGS-NF-Bold MesloLGS NF Bold.ttf b6c0199cf7c7483c8343ea020658925e6de0aeb318b89908152fcb4d19226003"
   "MesloLGS-NF-Italic MesloLGS NF Italic.ttf 6f357bcbe2597704e157a915625928bca38364a89c22a4ac36e7a116dcd392ef"
-  "MesloLGS-NF-BoldItalic MesloLGS NF Bold Italic.ttf 56b4131adecec052c4b324efb818dd326d586dbc316fc68f98f1cae2eb8d1220"
+  "MesloLGS-NF-Bold-Italic MesloLGS NF Bold Italic.ttf 56b4131adecec052c4b324efb818dd326d586dbc316fc68f98f1cae2eb8d1220"
 )
 
 # font_installed <PostScript name>: whether a file in FONTS_DIR is that font. The name is plain
-# text in the font's name table. The pattern stops "-Bold" from matching "-BoldItalic".
+# text in the font's name table. The pattern stops "-Bold" from matching "-Bold-Italic".
 font_installed() {
-  [[ -d "$FONTS_DIR" ]] && LC_ALL=C grep -rqaE "$1([^A-Za-z]|\$)" "$FONTS_DIR"
+  [[ -d "$FONTS_DIR" ]] && LC_ALL=C grep -rqaE "$1([^A-Za-z-]|\$)" "$FONTS_DIR"
 }
 
 if [[ "$OS" == linux ]]; then
