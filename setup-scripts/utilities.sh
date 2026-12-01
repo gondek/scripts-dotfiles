@@ -22,7 +22,13 @@ say_error() { printf '%s !! %s%s\n' "$ERROR_COLOR" "$*" "$ERR_RESET" >&2; }
 
 # OS
 case "$(uname -s)" in
-  Linux) OS=linux ;;
+  Linux)
+    OS=linux
+    if ! command -v apt-get >/dev/null; then
+      say_error "This setup only supports Ubuntu/Xubuntu on Linux (apt-get wasn't found)."
+      exit 1
+    fi
+    ;;
   Darwin)
     OS=macos
     if [[ "$(uname -m)" != arm64 ]]; then

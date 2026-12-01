@@ -4,11 +4,15 @@
 source "$(dirname "$0")/utilities.sh"
 only_on linux
 
-# Ubuntu's own packages conflict with Docker's
-CONFLICTING=(docker.io docker-doc docker-compose docker-compose-v2 podman-docker containerd runc)
 DOCKER_PACKAGES=(docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin)
+DOCKER_KEY_LOOKUP="https://keyserver.ubuntu.com/pks/lookup?op=index&search=docker%40docker.com&fingerprint=on"
 
-apt_install curl jq  # used below
+# Any docker already installed (Docker's or Ubuntu's) is left as it is
+if command -v docker >/dev/null; then
+  exit 0
+fi
+
+apt_install curl gpg jq  # used below
 
 KEY="$APT_KEYRINGS/docker.asc"
 SOURCES=/etc/apt/sources.list.d/docker.sources
@@ -22,20 +26,33 @@ if [[ ! -s "$KEY" || "$(cat "$SOURCES" 2>/dev/null)" != "$SOURCES_CONTENT" ]]; t
   say "Adding Docker's apt repo"
   # download as the normal user; only installing the file needs root
   curl -fsSL -o "$WORK_DIR/docker.asc" https://download.docker.com/linux/ubuntu/gpg
+  # This key signs packages that run as root, so check it against a fingerprint from Docker.
+  # GNUPGHOME: gpg reads the file without creating ~/.gnupg
+  mkdir -m 700 "$WORK_DIR/gnupg"
+  # the fingerprint of each primary key (the fpr line after a pub line), not of its subkeys
+  KEY_FINGERPRINTS="$(GNUPGHOME="$WORK_DIR/gnupg" gpg --quiet --show-keys --with-colons \
+    "$WORK_DIR/docker.asc" | awk -F: '$1 == "fpr" && prev == "pub" { print $10 } { prev = $1 }')"
+  require_terminal "Checking Docker's apt key"
+  # Docker's Ubuntu docs no longer show the fingerprint; Ubuntu's keyserver lists it, apart from
+  # download.docker.com. It's the "Docker Release (CE deb)" key.
+  say "Check the downloaded key against the fingerprint of Docker's \"Docker Release (CE deb)\" key:"
+  say "  $DOCKER_KEY_LOOKUP"
+  say "  (it's after 'rsa4096/' on the line above that name)"
+  while true; do
+    if ! read -r -p "    Paste the expected fingerprint (empty to stop): " EXPECTED || [[ -z "$EXPECTED" ]]; then
+      say_error "Docker's key wasn't checked, so it wasn't installed."
+      exit 1
+    fi
+    EXPECTED="$(printf '%s' "$EXPECTED" | tr -d ' ' | tr '[:lower:]' '[:upper:]')"
+    if grep -qxF "$EXPECTED" <<<"$KEY_FINGERPRINTS"; then
+      say "The key matches."
+      break
+    fi
+    say_error "That doesn't match the downloaded key. Try again."
+  done
   sudo install -d -m 755 "$APT_KEYRINGS"
   sudo install -m 644 "$WORK_DIR/docker.asc" "$KEY"
   echo "$SOURCES_CONTENT" | sudo tee "$SOURCES" >/dev/null
-fi
-
-INSTALLED=()
-for pkg in ${CONFLICTING[@]+"${CONFLICTING[@]}"}; do
-  if is_apt_installed "$pkg"; then
-    INSTALLED+=("$pkg")
-  fi
-done
-if ((${#INSTALLED[@]})); then
-  say "Removing conflicting Ubuntu packages: ${INSTALLED[*]}"
-  apt_get remove ${INSTALLED[@]+"${INSTALLED[@]}"}
 fi
 
 apt_install ${DOCKER_PACKAGES[@]+"${DOCKER_PACKAGES[@]}"}

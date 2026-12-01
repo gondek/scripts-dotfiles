@@ -48,19 +48,17 @@ font_installed() {
 }
 
 if [[ "$OS" == linux ]]; then
-  apt_install curl  # for the fonts below
-  # an enabled PPA entry for this release (a release upgrade leaves the old one disabled)
-  # grep without -q, so it reads the whole (long) output: -q stops at the first match, and
-  # pipefail would count the SIGPIPE apt-cache then gets as "not found"
-  if ! apt-cache policy | grep -F "fish-shell/release-4/ubuntu $UBUNTU_CODENAME/" >/dev/null; then
-    say "Adding the fish 4 PPA"
-    quietly sudo add-apt-repository -y ppa:fish-shell/release-4
-  fi
-  apt_install fish
+  apt_install curl fish  # curl for the fonts below
   FISH_PATH=/usr/bin/fish
 else
   brew_install homebrew/core/fish
   FISH_PATH="$BREW_PREFIX/bin/fish"
+fi
+# The config and plugins assume fish 4 or later (Ubuntu's own package is 4+ from 26.04)
+FISH_VERSION="$("$FISH_PATH" -c 'echo $version')"
+if ((${FISH_VERSION%%.*} < 4)); then
+  say_error "fish $FISH_VERSION is too old; this setup needs fish 4 or later (Ubuntu 26.04+)."
+  exit 1
 fi
 
 # chsh only accepts shells listed in /etc/shells (apt adds fish there; brew doesn't)

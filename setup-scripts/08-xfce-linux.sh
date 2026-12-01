@@ -17,7 +17,9 @@ if command -v xfconf-query >/dev/null && [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]
   # terminal font, at the size the terminal already uses
   CURRENT_FONT="$(xfconf-query -c xfce4-terminal -p /font-name 2>/dev/null || true)"
   USE_SYSTEM_FONT="$(xfconf-query -c xfce4-terminal -p /font-use-system 2>/dev/null || true)"
-  if [[ "$CURRENT_FONT" != "$TERMINAL_FONT "* || "$USE_SYSTEM_FONT" == "true" ]]; then
+  if ! fc-list "$TERMINAL_FONT" family | grep -xF "$TERMINAL_FONT" >/dev/null; then
+    say "$TERMINAL_FONT isn't installed, so the terminal font is unchanged. Run ./setup.sh fish first."
+  elif [[ "$CURRENT_FONT" != "$TERMINAL_FONT "* || "$USE_SYSTEM_FONT" == "true" ]]; then
     SIZE="${CURRENT_FONT##* }"
     if [[ ! "$SIZE" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
       SIZE=11
@@ -35,6 +37,8 @@ if command -v xfconf-query >/dev/null && [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]
     say "Setting screenshot shortcut: Ctrl+Shift+4 = select a region, copy to the clipboard"
     xfconf-query -c xfce4-keyboard-shortcuts -p "$SCREENSHOT_KEY" -n -t string -s "$SCREENSHOT_COMMAND"
   fi
+else
+  say "No XFCE session, so the XFCE settings were skipped. Run ./setup.sh xfce from the desktop."
 fi
 
 # terminal shortcuts

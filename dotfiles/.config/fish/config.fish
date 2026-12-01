@@ -34,7 +34,14 @@ if status is-interactive
         alias bat="batcat"
     end
 
+    # Ctrl+R history search, Alt+C cd.
     if command -q fzf
-        fzf --fish | source  # Ctrl+R history search, Alt+C cd
+        # guard against older fzf versions
+        if fzf --fish >/dev/null 2>&1
+            fzf --fish | source
+        else if test -f /usr/share/doc/fzf/examples/key-bindings.fish
+            source /usr/share/doc/fzf/examples/key-bindings.fish
+            fzf_key_bindings
+        end
     end
 end

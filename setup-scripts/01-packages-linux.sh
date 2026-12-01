@@ -19,6 +19,7 @@ APT_PACKAGES=(
   htop
   jq
   libreoffice
+  pavucontrol
   silversearcher-ag
   software-properties-gtk
   sound-juicer
