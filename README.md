@@ -15,8 +15,8 @@ Supports both Xubuntu (my usual personal OS), and Apple Silicon macOS (my work m
 
 ## Manual steps
 
-- Log out and back in (for the login shell and docker permissions)
+- Log out and back in (for the login shell)
 - Add picture and full name to profile
 - Xubuntu:
-    - Verify automatic updates are enabled
+    - Verify automatic updates are enabled (Software & Updates > Updates)
     - Configure XFCE Panel: Firefox, Places, Date (format `%I:%M %p - %A %B %d %Y`), Trash, Workspaces, Show-Desktop
