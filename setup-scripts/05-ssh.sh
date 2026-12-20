@@ -101,6 +101,11 @@ if [[ ! -e "$SSH_CONFIG" && ! -L "$SSH_CONFIG" ]]; then
   fi
 fi
 
+if [[ ! -e "$HOME/.ssh/known_hosts" && ! -L "$HOME/.ssh/known_hosts" ]]; then
+  say "Creating ~/.ssh/known_hosts"
+  install -m 600 /dev/null "$HOME/.ssh/known_hosts"
+fi
+
 # others_can_access <path>: whether the group or other users have any permission on it
 others_can_access() {
   [[ -n "$(find "$1" -maxdepth 0 \( -perm -040 -o -perm -020 -o -perm -010 \
