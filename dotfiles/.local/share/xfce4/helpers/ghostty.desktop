@@ -6,5 +6,5 @@ Icon=com.mitchellh.ghostty
 StartupNotify=false
 X-XFCE-Binaries=ghostty;
 X-XFCE-Category=TerminalEmulator
-X-XFCE-Commands=%B;
+X-XFCE-Commands=%B +new-window;
 X-XFCE-CommandsWithParameter=%B -e %s;
