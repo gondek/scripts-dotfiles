@@ -12,6 +12,7 @@ APT_PACKAGES=(
   file-roller
   fzf
   gcc
+  ghostty
   gimp
   git
   gnome-disk-utility

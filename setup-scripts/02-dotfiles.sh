@@ -10,8 +10,15 @@ DOTFILES=(
   .config/fish/functions/com.fish
   .config/fish/functions/fish_title.fish
   .config/fish/functions/rr.fish
+  .config/zed/keymap.json
   .config/zed/settings.json
 )
+if [[ "$OS" == linux ]]; then
+  DOTFILES+=(
+    .config/ghostty/config.ghostty
+    .local/share/xfce4/helpers/ghostty.desktop  # lets XFCE use Ghostty as the default terminal
+  )
+fi
 
 # A file that already exists is never changed, so local edits are safe. To take the repo's
 # version, compare the two files and merge them by hand, or delete ~/<file> and run this again.

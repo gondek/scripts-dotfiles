@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# XFCE settings and terminal shortcuts
+# XFCE settings, default terminal, and terminal shortcuts
 source "$(dirname "$0")/utilities.sh"
 only_on linux
 
@@ -41,7 +41,21 @@ else
   say "No XFCE session, so the XFCE settings were skipped. Run ./setup.sh xfce from the desktop."
 fi
 
-# terminal shortcuts
+# Default terminal, for Ctrl+Alt+T (Settings > Default Applications). XFCE has no entry for
+# Ghostty, so the dotfiles stage adds one.
+HELPERS="$HOME/.config/xfce4/helpers.rc"
+if ! is_apt_installed ghostty || [[ ! -e "$HOME/.local/share/xfce4/helpers/ghostty.desktop" ]]; then
+  say "Ghostty isn't set up, so the default terminal is unchanged. Run ./setup.sh packages dotfiles first."
+elif ! grep -qxF 'TerminalEmulator=ghostty' "$HELPERS" 2>/dev/null; then
+  say "Setting the default terminal to Ghostty"
+  mkdir -p "$(dirname "$HELPERS")"
+  touch "$HELPERS"
+  sed -i '/^TerminalEmulator=/d' "$HELPERS"
+  end_with_newline "$HELPERS"
+  echo 'TerminalEmulator=ghostty' >> "$HELPERS"
+fi
+
+# xfce4-terminal shortcuts
 ACCELS="$HOME/.config/xfce4/terminal/accels.scm"
 mkdir -p "$(dirname "$ACCELS")"
 if [[ ! -e "$ACCELS" ]]; then
