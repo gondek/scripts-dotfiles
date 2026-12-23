@@ -1,0 +1,15 @@
+{
+  "base_keymap": "JetBrains",
+  "autosave": "on_focus_change",
+  "project_panel": {
+    "dock": "left",
+  },
+  "terminal": {
+    // for compatibility with fish + the Tide plugin
+    "font_family": "MesloLGS NF",
+  },
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false,
+  },
+}

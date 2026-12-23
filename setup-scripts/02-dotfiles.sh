@@ -10,6 +10,7 @@ DOTFILES=(
   .config/fish/functions/com.fish
   .config/fish/functions/fish_title.fish
   .config/fish/functions/rr.fish
+  .config/zed/settings.json
 )
 
 # A file that already exists is never changed, so local edits are safe. To take the repo's

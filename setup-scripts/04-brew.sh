@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Homebrew, for CLI tools that apt doesn't carry or keeps outdated.
+# Homebrew, for CLI tools and apps that apt doesn't carry or keeps outdated.
 # Follows the parts of Homebrew's official install.sh that set up a fresh install (directories,
 # git checkout, first update), done here directly so no downloaded installer script is run.
 source "$(dirname "$0")/utilities.sh"
@@ -10,6 +10,9 @@ BREW_PACKAGES=(
   homebrew/core/gh
   homebrew/core/k9s
   homebrew/core/kubernetes-cli
+)
+BREW_CASKS=(
+  homebrew/cask/zed
 )
 if [[ "$OS" == macos ]]; then
   # CLI tools that config.fish uses, which the Linux packages stage gets from apt
@@ -96,3 +99,4 @@ if [[ "$OS" == macos && ! -f /etc/paths.d/homebrew ]]; then
 fi
 
 brew_install ${BREW_PACKAGES[@]+"${BREW_PACKAGES[@]}"}
+brew_install_casks ${BREW_CASKS[@]+"${BREW_CASKS[@]}"}

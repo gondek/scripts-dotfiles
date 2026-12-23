@@ -198,3 +198,18 @@ brew_install() {
     quietly "$BREW" install ${missing[@]+"${missing[@]}"}
   fi
 }
+
+# brew_install_casks <cask>...: the same for casks (prebuilt apps), as homebrew/cask/<name>
+brew_install_casks() {
+  local missing=() pkg
+  for pkg in "$@"; do
+    # brew list only finds casks by their short name
+    if ! "$BREW" list --cask --versions "${pkg##*/}" >/dev/null 2>&1; then
+      missing+=("$pkg")
+    fi
+  done
+  if ((${#missing[@]})); then
+    say "Installing brew casks: ${missing[*]}"
+    quietly "$BREW" install --cask ${missing[@]+"${missing[@]}"}
+  fi
+}
