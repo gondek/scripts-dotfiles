@@ -2,7 +2,7 @@
   "base_keymap": "JetBrains",
   "autosave": "on_focus_change",
   // start with only what was asked for (like `zed .`), not the last session's projects
-  "restore_on_startup": "none",
+  "restore_on_startup": "empty_tab",
   "project_panel": {
     "dock": "left",
   },

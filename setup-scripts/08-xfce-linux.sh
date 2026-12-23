@@ -105,6 +105,23 @@ elif ! grep -qxF 'TerminalEmulator=ghostty' "$HELPERS" 2>/dev/null; then
   echo 'TerminalEmulator=ghostty' >> "$HELPERS"
 fi
 
+# Ghostty's icon doesn't stand out as a terminal in the taskbar, so show the theme's standard
+# terminal icon instead. Icons in ~/.local/share/icons are merged into the system theme.
+ICON_THEME=elementary-xfce  # Xubuntu's default
+GHOSTTY_ICON_CHANGED=""
+for icon in "/usr/share/icons/$ICON_THEME"/apps/*/utilities-terminal.{png,svg}; do
+  [[ -e "$icon" ]] || continue
+  link="$HOME/.local/share/icons/$ICON_THEME/apps/$(basename "$(dirname "$icon")")/com.mitchellh.ghostty.${icon##*.}"
+  if [[ ! -e "$link" && ! -L "$link" ]]; then
+    mkdir -p "$(dirname "$link")"
+    ln -s "$icon" "$link"
+    GHOSTTY_ICON_CHANGED=1
+  fi
+done
+if [[ -n "$GHOSTTY_ICON_CHANGED" ]]; then
+  say "Changed Ghostty's icon to the standard terminal icon. Log out and back in to see it."
+fi
+
 # xfce4-terminal shortcuts
 ACCELS="$HOME/.config/xfce4/terminal/accels.scm"
 mkdir -p "$(dirname "$ACCELS")"
