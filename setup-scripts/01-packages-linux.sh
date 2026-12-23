@@ -6,30 +6,45 @@ only_on linux
 APT_PACKAGES=(
   ack
   audacity
-  bat
+  baobab  # disk usage viewer
+  bat  # cat with syntax highlighting
+  catfish  # file search
   curl
   ffmpeg
-  file-roller
-  fzf
+  file-roller  # archive manager (zip, tar, ...)
+  fzf  # fuzzy finder for the terminal
   gcc
   ghostty
   gimp
   git
   gnome-disk-utility
-  handbrake
+  gvfs-backends  # phones (MTP), SMB and SFTP in Thunar
+  handbrake  # video converter
+  heif-gdk-pixbuf  # AVIF and HEIC images in GTK apps, like Ristretto
   htop
   jq
+  libheif-plugin-libde265  # the decoder HEIC (iPhone photos) needs
   libreoffice
-  pavucontrol
-  silversearcher-ag
+  mate-calc
+  menulibre  # application menu editor
+  mousepad  # minimal text editor
+  pavucontrol  # volume control and audio devices
+  ristretto  # image viewer
+  silversearcher-ag  # ag: alternative to grep/ack
+  simple-scan  # document scanner
   software-properties-gtk
-  sound-juicer
-  tmux
+  sound-juicer  # CD ripper
+  system-config-printer
+  thunar-archive-plugin  # extract/compress in Thunar's right-click menu, using file-roller
   transmission
   vlc
+  webp-pixbuf-loader  # WebP images in GTK apps
   wget
-  xclip
-  xournal
+  xclip  # clipboard access from the command line
+  xfce4-clipman-plugin  # clipboard history (Super+V)
+  xfce4-places-plugin  # panel menu of folders and drives
+  xfce4-taskmanager
+  xournal  # handwritten notes and PDF annotation
 )
 
 apt_install ${APT_PACKAGES[@]+"${APT_PACKAGES[@]}"}

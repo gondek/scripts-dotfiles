@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# XFCE settings, default terminal, and terminal shortcuts
+# XFCE settings, default apps, and terminal shortcuts
 source "$(dirname "$0")/utilities.sh"
 only_on linux
 
@@ -37,9 +37,59 @@ if command -v xfconf-query >/dev/null && [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]
     say "Setting screenshot shortcut: Ctrl+Shift+4 = select a region, copy to the clipboard"
     xfconf-query -c xfce4-keyboard-shortcuts -p "$SCREENSHOT_KEY" -n -t string -s "$SCREENSHOT_COMMAND"
   fi
+
+  # Super+V: clipboard history, like Windows
+  CLIPMAN_KEY='/commands/custom/<Super>v'
+  CLIPMAN_COMMAND='xfce4-popup-clipman'
+  if ! is_apt_installed xfce4-clipman-plugin; then
+    say "Clipman isn't installed, so its shortcut is unchanged. Run ./setup.sh packages first."
+  elif [[ "$(xfconf-query -c xfce4-keyboard-shortcuts -p "$CLIPMAN_KEY" 2>/dev/null || true)" != "$CLIPMAN_COMMAND" ]]; then
+    say "Setting clipboard history shortcut: Super+V"
+    xfconf-query -c xfce4-keyboard-shortcuts -p "$CLIPMAN_KEY" -n -t string -s "$CLIPMAN_COMMAND"
+  fi
 else
   say "No XFCE session, so the XFCE settings were skipped. Run ./setup.sh xfce from the desktop."
 fi
+
+# Start Clipman at login, since it only records history while it's running. Its package has an
+# autostart entry, but turned off (Hidden=true); a copy in ~/.config/autostart overrides it.
+CLIPMAN_AUTOSTART=xfce4-clipman-plugin-autostart.desktop
+if [[ -e "/etc/xdg/autostart/$CLIPMAN_AUTOSTART" && ! -e "$HOME/.config/autostart/$CLIPMAN_AUTOSTART" ]]; then
+  say "Setting Clipman to start at login. Log out and back in to use Super+V."
+  mkdir -p "$HOME/.config/autostart"
+  sed 's/^Hidden=true$/Hidden=false/' "/etc/xdg/autostart/$CLIPMAN_AUTOSTART" \
+    > "$HOME/.config/autostart/$CLIPMAN_AUTOSTART"
+fi
+
+# Default apps for opening files. Xubuntu's own defaults cover only some image types, and name
+# apps from the full install (Atril, Parole) for PDFs and videos.
+set_default_app() {  # set_default_app <desktop file> <MIME type>...
+  local app="$1" type dir found=""
+  shift
+  for dir in /usr/share/applications /var/lib/snapd/desktop/applications; do
+    if [[ -e "$dir/$app" ]]; then
+      found=1
+    fi
+  done
+  if [[ -z "$found" ]]; then
+    say "$app isn't installed, so its file types are unchanged. Run ./setup.sh packages first."
+    return
+  fi
+  for type in "$@"; do
+    if [[ "$(xdg-mime query default "$type" 2>/dev/null || true)" != "$app" ]]; then
+      say "Setting the default app for $type to ${app%.desktop}"
+      xdg-mime default "$app" "$type"
+    fi
+  done
+}
+mkdir -p "$HOME/.config"  # xdg-mime doesn't create it
+set_default_app org.xfce.ristretto.desktop \
+  image/avif image/bmp image/gif image/heic image/heif image/jpeg image/png image/svg+xml \
+  image/tiff image/webp
+set_default_app org.xfce.mousepad.desktop text/plain
+set_default_app firefox_firefox.desktop application/pdf
+set_default_app vlc.desktop \
+  video/mp4 video/mpeg video/ogg video/quicktime video/webm video/x-matroska video/x-msvideo
 
 # Default terminal, for Ctrl+Alt+T (Settings > Default Applications). XFCE has no entry for
 # Ghostty, so the dotfiles stage adds one.
