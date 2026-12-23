@@ -2,6 +2,8 @@
 font-family = MesloLGS NF
 font-size = 13
 
+background = #000000
+
 # new windows reuse the running process, so they open faster
 gtk-single-instance = true
 

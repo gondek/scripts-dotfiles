@@ -9,6 +9,7 @@ DOTFILES=(
   .config/fish/config.fish
   .config/fish/functions/com.fish
   .config/fish/functions/fish_title.fish
+  .config/fish/functions/ga.fish
   .config/fish/functions/rr.fish
   .config/zed/keymap.json
   .config/zed/settings.json
