@@ -32,6 +32,7 @@ APT_PACKAGES=(
   ristretto  # image viewer
   silversearcher-ag  # ag: alternative to grep/ack
   simple-scan  # document scanner
+  socat  # relay data between sockets, ports, files, ...
   software-properties-gtk
   sound-juicer  # CD ripper
   system-config-printer
